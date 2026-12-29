@@ -1,0 +1,65 @@
+# DeskStore core MVP (experimental)
+
+The privileged execution path supports APT, Pacman and DNF package profiles.
+`/etc/os-release` ID and ID_LIKE are resolved by the same code in the GUI and
+privileged helper. Ubuntu, Debian, Arch and Fedora are canonical profiles. Normal
+Linux Mint and Zorin use Ubuntu, LMDE uses Debian, Manjaro/CachyOS/Omarchy use
+Arch, and mutable Fedora derivatives such as Nobara use Fedora. Package availability
+may differ by release or derivative. KDE Plasma, GNOME and XFCE have catalog entries
+for each profile. openSUSE and enterprise Linux are not enabled for real execution.
+Immutable Fedora (including Silverblue, Kinoite and OSTree-booted systems) is blocked.
+
+## Build and install on a Linux test VM
+
+Requirements: a supported Linux system with the native package manager, an existing
+graphical session and Polkit authentication agent, C++20 compiler, Qt 6.5 or newer
+(Core, GUI, QML, Quick, Quick Controls 2, and Test), CMake, and Ninja. Use a native
+Linux build directory (do not copy the Windows build cache).
+
+```sh
+cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr
+cmake --build build-linux
+ctest --test-dir build-linux --output-on-failure
+```
+
+After reviewing the source, only inside a disposable test VM, install the binaries
+as administrator using the CMake install target. The fixed helper location is
+`/usr/libexec/deskstore-helper`, which must be root-owned and not writable by group
+or other users. Then launch `DeskStore` **as a normal user**, not as root. If Polkit
+or the helper is unavailable, the application stays in preview mode.
+
+## Test workflow
+
+1. Take a VM snapshot. Use another already-functional desktop session.
+2. Select a catalog desktop and inspect the requested packages.
+3. Confirm install, authorize via Polkit, and observe the real package output.
+4. Confirm the installed state, log out, and choose the new session at the login screen.
+5. Log back into the original session. Confirm removal and verify the remaining sessions.
+6. Verify authorization dismissal, installation failure, duplicate operation rejection,
+   pre-existing package protection, active desktop removal protection, and error output.
+
+## Scope and safety limitations
+
+- The helper accepts only a fixed install/remove verb and catalog ID. It generates
+  its own allowlisted package request, never a command from the GUI.
+- Root-owned records under `/var/lib/deskstore` track newly installed explicit
+  targets and, on Arch, resolved group members. Removal never recursively purges
+  dependencies and refuses unrecorded packages. Package managers enforce dependency
+  checks; a refused removal is safer than automatically removing other software.
+- The install request includes desktop/session core packages in addition to common
+  meta packages so that removing newly managed targets is more useful than removing
+  a meta package alone. Dependencies, configuration, and pre-existing packages
+  are intentionally retained. The system may still show a session if part of the
+  desktop was installed separately or depended upon by other packages.
+- Arch uses noninteractive Pacman transactions; APT installation refuses package
+  removals, and Debian/Ubuntu removal uses exact-target dpkg removal without force
+  or autoremove. Fedora installation uses DNF without allowerasing and with obsoletes
+  disabled; RPM removal is exact-target without dependency overrides. Keep the
+  system's repositories and package database in a healthy state.
+- The helper refuses to remove a desktop when corresponding running processes are
+  detected. This is a conservative guard, not a complete desktop/session audit.
+- Do not force-close the application or interrupt the system while a transaction runs.
+  Real transaction cancellation is deliberately not offered. Authorization dialogs
+  may be dismissed before the helper starts.
+- This is an experimental MVP, not a production-reviewed Linux installer. Live
+  package installation/removal and distro-specific behavior require VM testing.

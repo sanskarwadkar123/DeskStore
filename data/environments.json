@@ -1,0 +1,55 @@
+
+[
+    {
+        "id": "kde-plasma",
+        "name": "KDE Plasma",
+        "description": "A modern and highly customizable desktop environment.",
+        "category": "Desktop Environment",
+        "website": "https://kde.org",
+        "icon": "kde.svg",
+        "screenshot": "kde.png",
+        "sessionTypes": ["Wayland", "X11"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "packages": {
+            "ubuntu": ["kde-plasma-desktop", "plasma-desktop", "plasma-workspace"],
+            "debian": ["kde-plasma-desktop", "plasma-desktop", "plasma-workspace"],
+            "arch": ["plasma-meta", "plasma-desktop", "plasma-workspace"],
+            "fedora": ["plasma-desktop", "plasma-workspace"]
+        }
+    },
+    {
+        "id": "gnome",
+        "name": "GNOME",
+        "description": "A clean and modern desktop environment.",
+        "category": "Desktop Environment",
+        "website": "https://www.gnome.org",
+        "icon": "gnome.svg",
+        "screenshot": "gnome.png",
+        "sessionTypes": ["Wayland", "X11"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "packages": {
+            "ubuntu": ["gnome-shell", "gnome-session"],
+            "debian": ["gnome-core", "gnome-shell", "gnome-session"],
+            "arch": ["gnome"],
+            "fedora": ["gnome-shell", "gnome-session", "gnome-session-wayland-session"]
+        }
+    },
+    {
+        "id": "xfce",
+        "name": "XFCE",
+        "description": "A lightweight and resource-efficient desktop environment.",
+        "category": "Desktop Environment",
+        "website": "https://www.xfce.org",
+        "icon": "xfce.svg",
+        "screenshot": "xfce.png",
+        "sessionTypes": ["X11"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "packages": {
+            "ubuntu": ["xfce4", "xfce4-session", "xfwm4"],
+            "debian": ["xfce4", "xfce4-session", "xfwm4"],
+            "arch": ["xfce4"],
+            "fedora": ["xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"]
+        }
+    }
+]
+    

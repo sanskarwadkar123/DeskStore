@@ -1,0 +1,13 @@
+/build/
+/build-*/
+/cmake-build-*/
+/CMakeUserPresets.json
+/.qtcreator/
+/.vscode/
+*.user
+*.exe
+*.dll
+*.o
+*.obj
+*.pdb
+*.log
