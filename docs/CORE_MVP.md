@@ -22,8 +22,30 @@ cmake --build build-linux
 ctest --test-dir build-linux --output-on-failure
 ```
 
-After reviewing the source, only inside a disposable test VM, install the binaries
-as administrator using the CMake install target. The fixed helper location is
+### Linux Mint installable package
+
+Run the following from the extracted or cloned source directory on Mint:
+
+```sh
+bash docs/install-mint-vm.sh --build-only
+```
+
+The script installs build dependencies, compiles and tests DeskStore, then prints
+the absolute path of the generated `deskstore_*.deb` package. Open this package
+with Mint's graphical package installer, or install it with
+`sudo apt install /absolute/path/to/deskstore_....deb`.
+Running the script without `--build-only` builds, installs and launches the app.
+The package adds a DeskStore application-menu entry and can be removed with
+`sudo apt remove deskstore`. Removing DeskStore itself does not remove desktop
+environments or their package ownership records.
+
+For manual builds, run `cpack --config build-linux/CPackConfig.cmake -G DEB`
+after the preceding build and tests on an APT-based host. CPack creates a native
+package with inferred shared-library dependencies and explicit QML dependencies.
+It is built for the host distribution/architecture, not a universal Linux binary.
+
+After reviewing the source, only inside a disposable test VM, install the package
+as administrator. The fixed helper location is
 `/usr/libexec/deskstore-helper`, which must be root-owned and not writable by group
 or other users. Then launch `DeskStore` **as a normal user**, not as root. If Polkit
 or the helper is unavailable, the application stays in preview mode.

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=DeskStore
+Comment=Manage Linux desktop environments
+Exec=/usr/bin/DeskStore
+Icon=system-software-install
+Terminal=false
+Categories=System;Settings;
+Keywords=desktop;environment;packages;session;

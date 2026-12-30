@@ -143,6 +143,21 @@ target_link_libraries(DeskStoreHelper PRIVATE Qt6::Core)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
     install(TARGETS DeskStore DeskStoreTestWorker RUNTIME DESTINATION bin)
     install(TARGETS DeskStoreHelper RUNTIME DESTINATION libexec)
+    install(FILES packaging/linux/deskstore.desktop
+        DESTINATION share/applications)
+
+    # Native Debian package: build on the target Linux distribution, not Windows.
+    set(CPACK_GENERATOR "DEB")
+    set(CPACK_PACKAGE_NAME "deskstore")
+    set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
+    set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Linux desktop environment manager")
+    set(CPACK_PACKAGE_CONTACT "DeskStore maintainers")
+    set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
+    set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
+    set(CPACK_DEBIAN_PACKAGE_SECTION "utils")
+    set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
+    set(CPACK_DEBIAN_PACKAGE_DEPENDS "pkexec, qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, qml6-module-qtqml-models")
+    include(CPack)
 endif()
 
 include(CTest)

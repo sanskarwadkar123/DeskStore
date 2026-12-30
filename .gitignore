@@ -11,3 +11,5 @@
 *.obj
 *.pdb
 *.log
+*.deb
+/_CPack_Packages/
