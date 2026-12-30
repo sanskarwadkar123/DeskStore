@@ -12,6 +12,14 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
+# Qt generates a DeskStore/ directory for the QML module in the build tree.
+# Linux executables have no .exe suffix, so linking to build/DeskStore
+# collides with that directory. Keep all executables together (including the
+# test worker, which OperationExecutor discovers beside the running binary).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+endif()
+
 find_package(Qt6 REQUIRED COMPONENTS
     Core
     Gui
