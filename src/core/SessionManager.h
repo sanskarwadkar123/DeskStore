@@ -5,6 +5,7 @@
 #include <QString>
 #include <QList>
 #include <QVariantList>
+#include <QVariantMap>
 
 // Represents a desktop session
 struct DesktopSession
@@ -46,6 +47,11 @@ public:
     Q_INVOKABLE bool hasWaylandSessions() const;
 
     Q_INVOKABLE bool hasX11Sessions() const;
+
+    // Only select installed, unambiguous X11 session IDs; never launch Exec.
+    static bool isApplicableSession(const QList<DesktopSession> &sessions,
+                                    const QString &id);
+    QVariantMap applySession(const QString &id) const;
 
 private:
     QList<DesktopSession> scanDirectory(

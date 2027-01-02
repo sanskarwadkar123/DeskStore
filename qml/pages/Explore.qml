@@ -2,12 +2,19 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../components"
 
 Item {
     id: explorePage
 
     property var environments:
         environmentManager.allEnvironments()
+
+    OperationDialog {
+        id: catalogOperationDialog
+    }
+
+    SessionApplyDialog { id: applyDialog }
 
     // Navigation between Explore and Details
     StackView {
@@ -173,6 +180,21 @@ Item {
                                 // Action buttons
                                 RowLayout {
                                     spacing: 12
+
+                                    Button {
+                                        text: "Install"
+                                        enabled: !operationExecutor.busy && !navigationStack.busy
+
+                                        onClicked: catalogOperationDialog.showInstall(
+                                            environmentCard.modelData.id,
+                                            environmentCard.modelData.name)
+                                    }
+
+                                    Button {
+                                        text: "Apply"
+                                        enabled: environmentManager.isLinux() && !operationExecutor.busy
+                                        onClicked: applyDialog.openForEnvironment(environmentCard.modelData.id)
+                                    }
 
                                     Button {
                                         text: "Official Website"

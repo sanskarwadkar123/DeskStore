@@ -7,6 +7,8 @@ import "../components"
 Item {
     id: installedPage
 
+    SessionApplyDialog { id: applyDialog }
+
     property var installedEnvironments: []
     property int unknownCount: 0
     property bool linuxSupported: environmentManager.isLinux()
@@ -288,6 +290,12 @@ Item {
                         }
 
                         // Removal preview button
+                        Button {
+                            text: "Apply"
+                            enabled: installedPage.linuxSupported && !operationExecutor.busy
+                            onClicked: applyDialog.openForEnvironment(installedCard.modelData.id)
+                        }
+
                         Button {
                             text: "Remove"
 

@@ -19,6 +19,8 @@ Item {
         id: operationDialog
     }
 
+    SessionApplyDialog { id: applyDialog }
+
     ScrollView {
         anchors.fill: parent
         clip: true
@@ -245,7 +247,7 @@ Item {
                 Button {
                     text: "Install"
 
-                    enabled: !!detailsPage.details.valid
+                    enabled: !!detailsPage.details.valid && !operationExecutor.busy
 
                     onClicked: {
                         operationDialog.showInstall(
@@ -256,6 +258,12 @@ Item {
                 }
 
                 // Official website
+                Button {
+                    text: "Apply"
+                    enabled: environmentManager.isLinux() && !operationExecutor.busy
+                    onClicked: applyDialog.openForEnvironment(detailsPage.environmentId)
+                }
+
                 Button {
                     text: "Official Website"
 

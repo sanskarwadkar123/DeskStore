@@ -52,6 +52,15 @@ or the helper is unavailable, the application stays in preview mode.
 
 ## Test workflow
 
+The Install button on Explore or Details opens the package plan and requires
+confirmation and Polkit authorization before executing. Apply opens a session
+selector on Explore, Details, Installed or Sessions. On LightDM only, a unique
+installed X11 session can be selected for the current user's next login via
+AccountsService. DeskStore verifies the stored XSession preference, never runs
+the session's Exec command, and never logs out or terminates the current desktop.
+Other display managers and Wayland sessions require manual selection at login.
+This Apply implementation remains experimental until tested in a Mint VM.
+
 1. Take a VM snapshot. Use another already-functional desktop session.
 2. Select a catalog desktop and inspect the requested packages.
 3. Confirm install, authorize via Polkit, and observe the real package output.

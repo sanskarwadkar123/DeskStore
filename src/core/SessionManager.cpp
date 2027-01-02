@@ -8,6 +8,18 @@
 #include <QTextStream>
 #include <QVariantMap>
 #include <QStandardPaths>
+#include <QRegularExpression>
+
+#ifdef Q_OS_LINUX
+#include <QDBusConnection>
+#include <QDBusConnectionInterface>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QDBusReply>
+#include <QDBusVariant>
+#include <unistd.h>
+#include <sys/stat.h>
+#endif
 
 // Validate desktop session
 bool DesktopSession::isValid() const
@@ -349,4 +361,79 @@ bool SessionManager::hasX11Sessions() const
     }
 
     return false;
+}
+
+bool SessionManager::isApplicableSession(const QList<DesktopSession> &sessions,
+                                         const QString &id)
+{
+    static const QRegularExpression safeId(QStringLiteral("\\A[A-Za-z0-9][A-Za-z0-9_.-]{0,127}\\z"));
+    if (!safeId.match(id).hasMatch()) return false;
+    int matches = 0;
+    bool x11 = false;
+    for (const auto &session : sessions) {
+        if (session.id != id) continue;
+        ++matches;
+        x11 = session.isValid() && session.type == "X11" &&
+              session.filePath == QStringLiteral("/usr/share/xsessions/") + id + ".desktop";
+    }
+    return matches == 1 && x11;
+}
+
+QVariantMap SessionManager::applySession(const QString &id) const
+{
+    const auto result = [](bool success, const QString &message) {
+        return QVariantMap{{"success", success}, {"message", message}};
+    };
+#ifdef Q_OS_LINUX
+    if (getuid() == 0 || geteuid() != getuid())
+        return result(false, "Run DeskStore as your normal desktop user.");
+    if (!isApplicableSession(installedSessions(), id))
+        return result(false, "This session is not an unambiguous installed X11 session. Select it manually at the login screen.");
+
+    // Validate the actual system-owned session entry. Never pass its Exec to a shell.
+    const auto path = QStringLiteral("/usr/share/xsessions/") + id + ".desktop";
+    struct stat info {};
+    if (stat("/usr/share/xsessions", &info) != 0 || !S_ISDIR(info.st_mode) ||
+        info.st_uid != 0 || (info.st_mode & 0022))
+        return result(false, "The system sessions directory is not trusted.");
+    if (lstat(QFile::encodeName(path).constData(), &info) != 0 ||
+        !S_ISREG(info.st_mode) || info.st_uid != 0 || (info.st_mode & 0022))
+        return result(false, "The session file is not a trusted regular system file.");
+
+    // Restrict the first implementation to a running LightDM. Other display
+    // managers may store/override session preferences differently.
+    const auto bus = QDBusConnection::systemBus();
+    if (!bus.isConnected() || !bus.interface())
+        return result(false, "System D-Bus is unavailable. Choose the session at login.");
+    const QDBusReply<uint> pid = bus.interface()->servicePid("org.freedesktop.DisplayManager");
+    if (!pid.isValid() || pid.value() == 0)
+        return result(false, "No supported display manager is available. Choose the session at login.");
+    QFile manager(QStringLiteral("/proc/%1/comm").arg(pid.value()));
+    if (!manager.open(QIODevice::ReadOnly) || manager.readAll().trimmed() != "lightdm")
+        return result(false, "Automatic Apply currently supports LightDM only. Choose the session at login.");
+
+    const QString service = QStringLiteral("org.freedesktop.Accounts");
+    const QString userInterface = QStringLiteral("org.freedesktop.Accounts.User");
+    auto lookup = QDBusMessage::createMethodCall(service, "/org/freedesktop/Accounts", service, "FindUserById");
+    lookup << static_cast<qlonglong>(getuid());
+    const QDBusReply<QDBusObjectPath> user = bus.call(lookup, QDBus::Block, 5000);
+    if (!user.isValid() || user.value().path() != QStringLiteral("/org/freedesktop/Accounts/User%1").arg(getuid()))
+        return result(false, "AccountsService could not resolve your current user. Choose the session at login.");
+
+    auto set = QDBusMessage::createMethodCall(service, user.value().path(), userInterface, "SetXSession");
+    set << id;
+    const auto reply = bus.call(set, QDBus::Block, 10000);
+    if (reply.type() != QDBusMessage::ReplyMessage)
+        return result(false, "AccountsService did not confirm the change. Check the selected session at login: " + reply.errorMessage());
+
+    auto get = QDBusMessage::createMethodCall(service, user.value().path(), "org.freedesktop.DBus.Properties", "Get");
+    get << userInterface << QStringLiteral("XSession");
+    const QDBusReply<QDBusVariant> current = bus.call(get, QDBus::Block, 5000);
+    if (!current.isValid() || current.value().variant().toString() != id)
+        return result(false, "The session preference could not be verified. Check the session selector at login.");
+    return result(true, "Next-login preference saved. Save your work and log out manually; confirm the session at the login screen.");
+#else
+    Q_UNUSED(id);
+    return result(false, "Applying a desktop session requires Linux.");
+#endif
 }

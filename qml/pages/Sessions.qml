@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "../components"
 
 Item {
     id: sessionsPage
@@ -10,6 +11,15 @@ Item {
     property string currentDesktop: "Unknown"
     property string currentSessionType: "Unknown"
     property bool linuxSupported: environmentManager.isLinux()
+
+    SessionApplyDialog { id: applyDialog }
+
+    Connections {
+        target: operationExecutor
+        function onBusyChanged() {
+            if (!operationExecutor.busy) Qt.callLater(sessionsPage.refreshSessions)
+        }
+    }
 
     // Retrieve session information from C++
     function refreshSessions() {
@@ -344,6 +354,11 @@ Item {
                             color: "#9299AC"
                             font.pixelSize: 13
                             wrapMode: Text.WrapAnywhere
+                        }
+                        Button {
+                            text: "Apply"
+                            enabled: sessionsPage.linuxSupported && !operationExecutor.busy
+                            onClicked: applyDialog.openForSessions([sessionCard.modelData])
                         }
                     }
                 }

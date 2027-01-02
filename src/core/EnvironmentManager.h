@@ -77,6 +77,8 @@ public:
 
     // Session information
     Q_INVOKABLE QVariantList availableSessions() const;
+    Q_INVOKABLE QVariantList sessionsForEnvironment(const QString &environmentId) const;
+    Q_INVOKABLE QVariantMap applySession(const QString &sessionId) const;
 
     Q_INVOKABLE QString currentDesktop() const;
 

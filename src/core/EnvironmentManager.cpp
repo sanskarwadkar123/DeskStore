@@ -439,6 +439,27 @@ QVariantList EnvironmentManager::availableSessions() const
     return m_sessionManager.availableSessions();
 }
 
+QVariantList EnvironmentManager::sessionsForEnvironment(const QString &environmentId) const
+{
+    // Match only explicitly known login session IDs; prefer manual selection
+    // rather than guessing when a distribution uses a different session name.
+    QStringList ids;
+    if (environmentId == "kde-plasma") ids = {"plasma", "plasmax11", "plasmawayland"};
+    else if (environmentId == "gnome") ids = {"gnome", "gnome-xorg", "gnome-wayland"};
+    else if (environmentId == "xfce") ids = {"xfce", "xfce4"};
+    QVariantList matches;
+    for (const auto &entry : availableSessions())
+        if (ids.contains(entry.toMap().value("id").toString())) matches.append(entry);
+    return matches;
+}
+
+QVariantMap EnvironmentManager::applySession(const QString &sessionId) const
+{
+    if (!m_executor || m_executor->isBusy())
+        return {{"success", false}, {"message", "Wait for the current package operation to finish."}};
+    return m_sessionManager.applySession(sessionId);
+}
+
 // Detect current desktop environment
 QString EnvironmentManager::currentDesktop() const
 {

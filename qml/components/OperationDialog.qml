@@ -448,8 +448,10 @@ Dialog {
                         ? environmentManager.executeRemove(operationDialog.environmentId)
                         : environmentManager.executeInstall(operationDialog.environmentId)
                     if (!accepted) {
+                        operationDialog.operationRequested = false
+                        operationDialog.blockedReason = environmentManager.executionBlockReason(operationDialog.environmentId)
                         operationDialog.requestError = "The operation could not start. "
-                            + environmentManager.executionBlockReason(operationDialog.environmentId)
+                            + operationDialog.blockedReason
                     }
                     Qt.callLater(function() {
                         dialogScroll.contentItem.contentY = Math.max(0, dialogScroll.contentItem.contentHeight

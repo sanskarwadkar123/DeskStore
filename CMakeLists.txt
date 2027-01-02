@@ -117,6 +117,7 @@ qt_add_qml_module(DeskStore
         qml/components/TerminalOutput.qml
         qml/components/TerminalTestDialog.qml
         qml/components/OperationProgress.qml
+        qml/components/SessionApplyDialog.qml
 )
 
 target_link_libraries(DeskStore PRIVATE
@@ -126,6 +127,10 @@ target_link_libraries(DeskStore PRIVATE
     Qt6::Quick
     Qt6::QuickControls2
 )
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Qt6 REQUIRED COMPONENTS DBus)
+    target_link_libraries(DeskStore PRIVATE Qt6::DBus)
+endif()
 target_include_directories(DeskStore PRIVATE src/services)
 # DeskStore asynchronous process test worker
 find_package(Threads REQUIRED)
@@ -201,6 +206,13 @@ if(BUILD_TESTING)
     qt_add_resources(DeskStorePolicyTests "policy_test_catalog" PREFIX "/"
         FILES data/environments.json)
     add_test(NAME DeskStorePolicyTests COMMAND DeskStorePolicyTests)
+    add_executable(DeskStoreSessionApplyTests tests/SessionApplyTests.cpp
+        src/core/SessionManager.cpp src/core/SessionManager.h)
+    target_link_libraries(DeskStoreSessionApplyTests PRIVATE Qt6::Core Qt6::Test)
+    if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+        target_link_libraries(DeskStoreSessionApplyTests PRIVATE Qt6::DBus)
+    endif()
+    add_test(NAME DeskStoreSessionApplyTests COMMAND DeskStoreSessionApplyTests)
     add_test(NAME DeskStoreHelperRejectsInvalidRequest COMMAND DeskStoreHelper invalid kde-plasma)
     set_tests_properties(DeskStoreHelperRejectsInvalidRequest PROPERTIES WILL_FAIL TRUE)
 endif()
