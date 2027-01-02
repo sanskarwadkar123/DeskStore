@@ -21,6 +21,11 @@ ApplicationWindow {
             close.accepted = false
     }
 
+    onActiveChanged: {
+        if (active && !operationExecutor.busy)
+            environmentManager.refreshInstallationState()
+    }
+
     property string currentPage: "Explore"
 
     // =====================================

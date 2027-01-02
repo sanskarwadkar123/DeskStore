@@ -12,7 +12,10 @@ EnvironmentManager::EnvironmentManager(QObject *parent)
 
 void EnvironmentManager::setOperationExecutor(OperationExecutor *executor)
 {
+    if (m_executor) disconnect(m_executor, nullptr, this, nullptr);
     m_executor = executor;
+    if (m_executor) connect(m_executor, &OperationExecutor::operationFinished,
+                            this, &EnvironmentManager::refreshInstallationState);
 }
 
 QString EnvironmentManager::executionBlockReason(const QString &environmentId) const
@@ -55,6 +58,8 @@ bool EnvironmentManager::initialize(
     const QString &catalogPath)
 {
     m_initialized = false;
+    m_applicableEnvironmentIds.clear();
+    emit installationStateChanged();
     m_lastError.clear();
     m_packageManager.reset();
 
@@ -72,6 +77,7 @@ bool EnvironmentManager::initialize(
         );
 
     m_initialized = true;
+    refreshInstallationState();
 
     return true;
 }
@@ -277,27 +283,21 @@ QString EnvironmentManager::installationStatus(
     const QStringList installed =
         m_packageManager->installedPackages();
 
-    // Empty results may indicate a query failure
-    if (installed.isEmpty())
-        return "Unknown";
+    return PackageOperationPolicy::installationStatus(packages, installed);
+}
 
-    int installedCount = 0;
-
-    for (const QString &package : packages)
-    {
-        if (installed.contains(package))
-        {
-            installedCount++;
+void EnvironmentManager::refreshInstallationState()
+{
+    QStringList ids;
+    if (m_initialized && isLinux()) {
+        const auto sessions = m_sessionManager.installedSessions();
+        for (const auto &environment : m_catalog.all()) {
+            if (SessionManager::canApplyEnvironment(installationStatus(environment.id), sessions, environment.id))
+                ids.append(environment.id);
         }
     }
-
-    if (installedCount == packages.size())
-        return "Installed";
-
-    if (installedCount == 0)
-        return "Not Installed";
-
-    return "Partially Installed";
+    m_applicableEnvironmentIds = ids;
+    emit installationStateChanged();
 }
 
 // Convert installation plan into QVariantMap
@@ -441,16 +441,19 @@ QVariantList EnvironmentManager::availableSessions() const
 
 QVariantList EnvironmentManager::sessionsForEnvironment(const QString &environmentId) const
 {
-    // Match only explicitly known login session IDs; prefer manual selection
-    // rather than guessing when a distribution uses a different session name.
-    QStringList ids;
-    if (environmentId == "kde-plasma") ids = {"plasma", "plasmax11", "plasmawayland"};
-    else if (environmentId == "gnome") ids = {"gnome", "gnome-xorg", "gnome-wayland"};
-    else if (environmentId == "xfce") ids = {"xfce", "xfce4"};
+    if (installationStatus(environmentId) != "Installed") return {};
     QVariantList matches;
     for (const auto &entry : availableSessions())
-        if (ids.contains(entry.toMap().value("id").toString())) matches.append(entry);
+        if (SessionManager::matchesEnvironment(environmentId, entry.toMap().value("id").toString())) matches.append(entry);
     return matches;
+}
+
+QVariantMap EnvironmentManager::applyEnvironmentSession(const QString &environmentId, const QString &sessionId) const
+{
+    if (!SessionManager::matchesEnvironment(environmentId, sessionId)
+        || !SessionManager::canApplyEnvironment(installationStatus(environmentId), m_sessionManager.installedSessions(), environmentId))
+        return {{"success", false}, {"message", "The desktop is not fully installed or has no usable login session."}};
+    return applySession(sessionId);
 }
 
 QVariantMap EnvironmentManager::applySession(const QString &sessionId) const

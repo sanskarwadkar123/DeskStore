@@ -44,14 +44,14 @@ bool AptManager::isInstalled(
         "dpkg-query",
         {
             "-W",
-            "-f=${Status}",
+            "-f=${db:Status-Status}",
             "--",
             packageName
         }
     );
 
     return result.success
-        && result.output == "install ok installed";
+        && result.output == "installed";
 }
 
 // Get all installed packages
@@ -64,7 +64,7 @@ QStringList AptManager::installedPackages() const
         "dpkg-query",
         {
             "-W",
-            "-f=${Package}\t${Status}\n"
+            "-f=${Package}\t${db:Status-Status}\n"
         }
     );
 
@@ -91,7 +91,7 @@ QStringList AptManager::installedPackages() const
         const QString status =
             fields.at(1).trimmed();
 
-        if (status == "install ok installed")
+        if (status == "installed")
         {
             packages.append(packageName);
         }

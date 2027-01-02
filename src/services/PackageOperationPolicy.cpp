@@ -13,8 +13,16 @@ namespace PackageOperationPolicy
 QStringList targets(const QString &distribution, const QString &id)
 {
     // The privileged helper uses this immutable allowlist, never a user-provided catalog.
-    if (distribution != "ubuntu" && distribution != "debian" && distribution != "arch" && distribution != "fedora")
+    if (distribution != "ubuntu" && distribution != "debian" && distribution != "arch" && distribution != "fedora" && distribution != "opensuse" && distribution != "opensuse-plasma5")
         return {};
+    if (distribution == "opensuse" || distribution == "opensuse-plasma5") {
+        if (id == "kde-plasma") return distribution == "opensuse-plasma5"
+            ? QStringList{"plasma5-desktop", "plasma5-workspace", "plasma5-session"}
+            : QStringList{"plasma6-desktop", "plasma6-workspace", "plasma6-session"};
+        if (id == "gnome") return {"gnome-shell", "gnome-session"};
+        if (id == "xfce") return {"xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"};
+        return {};
+    }
     if (distribution == "fedora") {
         if (id == "kde-plasma") return {"plasma-desktop", "plasma-workspace"};
         if (id == "gnome") return {"gnome-shell", "gnome-session", "gnome-session-wayland-session"};
@@ -79,9 +87,11 @@ PackageCommand installCommand(const QString &distribution, const QStringList &pa
     if (distribution == "arch")
         command = {"/usr/bin/pacman", {"-S", "--needed", "--noconfirm", "--"}};
     else if (distribution == "ubuntu" || distribution == "debian")
-        command = {"/usr/bin/apt-get", {"--assume-yes", "--no-remove", "install", "--"}};
+        command = {"/usr/bin/apt-get", {"-o", "DPkg::Lock::Timeout=60", "--assume-yes", "--no-remove", "install", "--"}};
     else if (distribution == "fedora")
         command = {"/usr/bin/dnf", {"--assumeyes", "--setopt=obsoletes=0", "install", "--"}};
+    else if (distribution == "opensuse" || distribution == "opensuse-plasma5")
+        command = {"/usr/bin/zypper", {"--non-interactive", "install", "--no-force-resolution", "--no-allow-vendor-change", "--no-allow-name-change", "--no-allow-arch-change", "--no-allow-downgrade", "--"}};
     else return {};
     command.arguments.append(packages);
     return command;
@@ -96,12 +106,28 @@ PackageCommand removeCommand(const QString &distribution, const QStringList &pac
     else if (distribution == "ubuntu" || distribution == "debian")
         // dpkg refuses reverse dependency breakage instead of resolving it by removing other packages.
         command = {"/usr/bin/dpkg", {"--remove", "--"}};
-    else if (distribution == "fedora")
+    else if (distribution == "fedora" || distribution == "opensuse" || distribution == "opensuse-plasma5")
         // RPM exact-target erase refuses broken dependencies without cascading removal.
         command = {"/usr/bin/rpm", {"-e", "--"}};
     else return {};
     command.arguments.append(packages);
     return command;
+}
+
+bool transactionSucceeded(const QString &program, int exitCode)
+{
+    // Zypper informational success statuses: reboot or restart recommended.
+    // The helper still verifies the native package database afterwards.
+    return exitCode == 0 || (program == "/usr/bin/zypper" && (exitCode == 102 || exitCode == 103));
+}
+
+QString installationStatus(const QStringList &required, const QStringList &installed)
+{
+    if (required.isEmpty() || installed.isEmpty()) return "Unknown";
+    int count = 0;
+    for (const auto &name : required) if (installed.contains(name)) ++count;
+    if (count == required.size()) return "Installed";
+    return count == 0 ? "Not Installed" : "Partially Installed";
 }
 
 bool trustedExecutable(const QString &path)

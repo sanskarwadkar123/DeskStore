@@ -8,7 +8,7 @@ namespace DistributionProfile
 struct Info
 {
     QString id;             // Actual OS-release ID, for display
-    QString profile;        // Trusted package catalog: ubuntu, debian, arch, fedora
+    QString profile;        // Trusted package catalog (including openSUSE Plasma 5/6 variants)
     QString manager;        // Native package manager; may be preview-only
     QString blockedReason;
 };

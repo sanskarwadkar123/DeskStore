@@ -23,6 +23,7 @@ class OperationExecutor;
 class EnvironmentManager : public QObject
 {
     Q_OBJECT
+    Q_PROPERTY(QStringList applicableEnvironmentIds READ applicableEnvironmentIds NOTIFY installationStateChanged)
 
 public:
 
@@ -65,6 +66,8 @@ public:
     Q_INVOKABLE QString installationStatus(
         const QString &environmentId
     ) const;
+    QStringList applicableEnvironmentIds() const { return m_applicableEnvironmentIds; }
+    Q_INVOKABLE void refreshInstallationState();
 
     // Installation planning
     Q_INVOKABLE QVariantMap prepareInstall(
@@ -79,6 +82,7 @@ public:
     Q_INVOKABLE QVariantList availableSessions() const;
     Q_INVOKABLE QVariantList sessionsForEnvironment(const QString &environmentId) const;
     Q_INVOKABLE QVariantMap applySession(const QString &sessionId) const;
+    Q_INVOKABLE QVariantMap applyEnvironmentSession(const QString &environmentId, const QString &sessionId) const;
 
     Q_INVOKABLE QString currentDesktop() const;
 
@@ -88,6 +92,9 @@ public:
     Q_INVOKABLE QString privilegeStatus() const;
 
     Q_INVOKABLE QString lastError() const;
+
+signals:
+    void installationStateChanged();
 
 private:
     SystemDetector m_systemDetector;
@@ -105,6 +112,7 @@ private:
     QString m_lastError;
 
     bool m_initialized = false;
+    QStringList m_applicableEnvironmentIds;
     OperationExecutor *m_executor = nullptr;
     bool executeOperation(const QString &environmentId, InstallOperation operation);
 

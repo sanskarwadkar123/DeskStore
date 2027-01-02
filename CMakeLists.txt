@@ -147,6 +147,7 @@ add_dependencies(DeskStore DeskStoreTestWorker)
 
 add_executable(DeskStoreHelper
     src/helper/main.cpp
+    src/helper/TrustedStateDirectory.cpp
     src/services/PackageOperationPolicy.cpp
     src/core/DistributionProfile.cpp
 )
@@ -201,7 +202,8 @@ if(BUILD_TESTING)
     set_tests_properties(DeskStoreCancellationTests PROPERTIES TIMEOUT 90)
 
     add_executable(DeskStorePolicyTests tests/PackageOperationPolicyTests.cpp
-        src/services/PackageOperationPolicy.cpp src/core/DistributionProfile.cpp)
+        src/services/PackageOperationPolicy.cpp src/core/DistributionProfile.cpp
+        src/helper/TrustedStateDirectory.cpp)
     target_link_libraries(DeskStorePolicyTests PRIVATE Qt6::Core Qt6::Test)
     qt_add_resources(DeskStorePolicyTests "policy_test_catalog" PREFIX "/"
         FILES data/environments.json)

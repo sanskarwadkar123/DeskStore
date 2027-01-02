@@ -10,6 +10,8 @@ Item {
     property var environments:
         environmentManager.allEnvironments()
 
+    Component.onCompleted: environmentManager.refreshInstallationState()
+
     OperationDialog {
         id: catalogOperationDialog
     }
@@ -192,7 +194,8 @@ Item {
 
                                     Button {
                                         text: "Apply"
-                                        enabled: environmentManager.isLinux() && !operationExecutor.busy
+                                        visible: environmentManager.applicableEnvironmentIds.indexOf(environmentCard.modelData.id) >= 0
+                                        enabled: visible && !operationExecutor.busy
                                         onClicked: applyDialog.openForEnvironment(environmentCard.modelData.id)
                                     }
 

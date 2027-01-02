@@ -75,7 +75,9 @@ if $build_only; then
 fi
 
 # Install with APT so dependencies and uninstall are managed by the OS.
-sudo apt-get install --yes --no-remove "$package"
+# Development updates may keep the same package version. Reinstall the local
+# artifact so the GUI and privileged helper are actually replaced together.
+sudo apt-get install --yes --no-remove --reinstall "$package"
 
 echo "DeskStore installed. Source and build directory: $work_dir"
 echo 'DeskStore is now available from the application menu (System/Settings).'

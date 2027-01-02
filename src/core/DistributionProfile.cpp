@@ -17,7 +17,7 @@ Info fromOsRelease(const QByteArray &contents, bool ostreeBooted)
         const auto equals = line.indexOf('=');
         if (equals <= 0) continue;
         const auto key = line.left(equals);
-        if (key != "ID" && key != "ID_LIKE" && key != "VARIANT_ID") continue;
+        if (key != "ID" && key != "ID_LIKE" && key != "VARIANT_ID" && key != "VERSION_ID") continue;
         auto value = line.mid(equals + 1).trimmed();
         if (value.size() >= 2 && ((value.startsWith('"') && value.endsWith('"'))
             || (value.startsWith('\'') && value.endsWith('\''))))
@@ -36,8 +36,8 @@ Info fromOsRelease(const QByteArray &contents, bool ostreeBooted)
         return info;
     }
 
-    const QStringList immutableIds{"bazzite", "bluefin", "aurora", "silverblue", "kinoite", "ublue", "coreos"};
-    const QStringList immutableVariants{"silverblue", "kinoite", "sericea", "onyx", "coreos", "iot", "atomic", "sway-atomic", "budgie-atomic", "bootc"};
+    const QStringList immutableIds{"bazzite", "bluefin", "aurora", "silverblue", "kinoite", "ublue", "coreos", "opensuse-microos", "microos", "aeon", "kalpa", "opensuse-aeon", "opensuse-kalpa", "opensuse-leap-micro", "sl-micro"};
+    const QStringList immutableVariants{"silverblue", "kinoite", "sericea", "onyx", "coreos", "iot", "atomic", "sway-atomic", "budgie-atomic", "bootc", "microos", "transactional", "aeon", "kalpa"};
     if (ostreeBooted || immutableIds.contains(info.id) || immutableVariants.contains(variant)
         || variant.contains("atomic") || variant.contains("ostree")) {
         info.blockedReason = "Immutable/image-based Linux deployments are not supported by the package transaction engine.";
@@ -50,10 +50,17 @@ Info fromOsRelease(const QByteArray &contents, bool ostreeBooted)
         info.blockedReason = "Enterprise Linux package catalogs are not yet supported.";
         return info;
     }
-    if (info.id == "opensuse" || info.id.startsWith("opensuse-") || info.id == "sles"
+    if (info.id == "opensuse" || info.id == "opensuse-leap" || info.id == "opensuse-tumbleweed" || info.id == "opensuse-slowroll") {
+        info.manager = "zypper";
+        const auto version = values.value("VERSION_ID");
+        info.profile = (info.id == "opensuse-leap" || info.id == "opensuse")
+            && (version == "15" || version.startsWith("15.")) ? "opensuse-plasma5" : "opensuse";
+        return info;
+    }
+    if (info.id.startsWith("opensuse-") || info.id == "sles"
         || like.contains("suse") || like.contains("opensuse")) {
         info.manager = "zypper";
-        info.blockedReason = "openSUSE package execution is not enabled.";
+        info.blockedReason = "This SUSE distribution does not have a verified package catalog.";
         return info;
     }
 

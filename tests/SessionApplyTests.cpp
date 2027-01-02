@@ -33,6 +33,21 @@ private slots:
         QVERIFY(!SessionManager::isApplicableSession({}, ""));
     }
 
+    void environmentRequiresCompletePackagesAndUsableSession()
+    {
+        const DesktopSession xfce{"xfce", "XFCE", "", "X11", "startxfce4", "/usr/share/xsessions/xfce.desktop"};
+        const DesktopSession plasma{"plasmawayland", "Plasma", "", "Wayland", "startplasma-wayland", "/usr/share/wayland-sessions/plasmawayland.desktop"};
+        QVERIFY(SessionManager::canApplyEnvironment("Installed", {xfce}, "xfce"));
+        QVERIFY(SessionManager::canApplyEnvironment("Installed", {plasma}, "kde-plasma"));
+        for (const auto &status : {"Not Installed", "Partially Installed", "Unknown", "Unsupported"})
+            QVERIFY(!SessionManager::canApplyEnvironment(status, {xfce}, "xfce"));
+        QVERIFY(!SessionManager::canApplyEnvironment("Installed", {}, "xfce"));
+        QVERIFY(!SessionManager::canApplyEnvironment("Installed", {xfce}, "gnome"));
+        auto stale = xfce;
+        stale.executable.clear();
+        QVERIFY(!SessionManager::canApplyEnvironment("Installed", {stale}, "xfce"));
+    }
+
 #ifndef Q_OS_LINUX
     void unsupportedPlatform()
     {

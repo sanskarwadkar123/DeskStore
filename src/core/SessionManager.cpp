@@ -9,6 +9,7 @@
 #include <QVariantMap>
 #include <QStandardPaths>
 #include <QRegularExpression>
+#include <QProcess>
 
 #ifdef Q_OS_LINUX
 #include <QDBusConnection>
@@ -209,7 +210,13 @@ DesktopSession SessionManager::parseSessionFile(
     if (hidden || noDisplay)
         return {};
 
-    // Verify TryExec when provided
+    // A stale .desktop file is not an installed, usable session. TryExec
+    // overrides the first executable token; never execute the command.
+    if (tryExec.isEmpty()) {
+        const auto tokens = QProcess::splitCommand(session.executable);
+        if (tokens.isEmpty()) return {};
+        tryExec = tokens.first();
+    }
     if (!tryExec.isEmpty())
     {
         if (QDir::isAbsolutePath(tryExec))
@@ -224,8 +231,8 @@ DesktopSession SessionManager::parseSessionFile(
         }
         else
         {
-            if (QStandardPaths::findExecutable(
-                    tryExec).isEmpty())
+            if (QStandardPaths::findExecutable(tryExec,
+                    {"/usr/bin", "/usr/sbin", "/bin", "/sbin", "/usr/local/bin"}).isEmpty())
             {
                 return {};
             }
@@ -377,6 +384,23 @@ bool SessionManager::isApplicableSession(const QList<DesktopSession> &sessions,
               session.filePath == QStringLiteral("/usr/share/xsessions/") + id + ".desktop";
     }
     return matches == 1 && x11;
+}
+
+bool SessionManager::matchesEnvironment(const QString &environmentId, const QString &sessionId)
+{
+    if (environmentId == "kde-plasma") return QStringList{"plasma", "plasmax11", "plasmawayland", "plasma-x11", "plasma-wayland"}.contains(sessionId);
+    if (environmentId == "gnome") return QStringList{"gnome", "gnome-xorg", "gnome-wayland"}.contains(sessionId);
+    if (environmentId == "xfce") return QStringList{"xfce", "xfce4", "xfce-wayland", "xfce4-wayland"}.contains(sessionId);
+    return false;
+}
+
+bool SessionManager::canApplyEnvironment(const QString &installationStatus,
+                                         const QList<DesktopSession> &sessions, const QString &environmentId)
+{
+    if (installationStatus != "Installed") return false;
+    for (const auto &session : sessions)
+        if (session.isValid() && matchesEnvironment(environmentId, session.id)) return true;
+    return false;
 }
 
 QVariantMap SessionManager::applySession(const QString &id) const

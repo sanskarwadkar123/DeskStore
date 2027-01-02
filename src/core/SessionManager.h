@@ -51,6 +51,9 @@ public:
     // Only select installed, unambiguous X11 session IDs; never launch Exec.
     static bool isApplicableSession(const QList<DesktopSession> &sessions,
                                     const QString &id);
+    static bool matchesEnvironment(const QString &environmentId, const QString &sessionId);
+    static bool canApplyEnvironment(const QString &installationStatus,
+                                    const QList<DesktopSession> &sessions, const QString &environmentId);
     QVariantMap applySession(const QString &id) const;
 
 private:

@@ -12,12 +12,15 @@ Dialog {
     property var choices: []
     property string resultMessage: ""
     property bool applied: false
+    property string environmentId: ""
 
     function openForEnvironment(environmentId) {
         openForSessions(environmentManager.sessionsForEnvironment(environmentId))
+        dialog.environmentId = environmentId
     }
 
     function openForSessions(sessions) {
+        dialog.environmentId = ""
         choices = sessions.map(function(session) {
             return { id: session.id, type: session.type,
                      label: session.name + " (" + session.type + ")" }
@@ -77,7 +80,10 @@ Dialog {
                          && selector.currentIndex >= 0 && selector.currentIndex < dialog.choices.length
                          && dialog.choices[selector.currentIndex].type === "X11"
                 onClicked: {
-                    const result = environmentManager.applySession(dialog.choices[selector.currentIndex].id)
+                    const id = dialog.choices[selector.currentIndex].id
+                    const result = dialog.environmentId.length > 0
+                        ? environmentManager.applyEnvironmentSession(dialog.environmentId, id)
+                        : environmentManager.applySession(id)
                     dialog.applied = !!result.success
                     dialog.resultMessage = result.message || "The session preference could not be changed."
                 }

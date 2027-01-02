@@ -10,6 +10,7 @@
 #include <QTextStream>
 #include "../services/PackageOperationPolicy.h"
 #include "../core/DistributionProfile.h"
+#include "TrustedStateDirectory.h"
 
 #ifdef Q_OS_LINUX
 #include <sys/stat.h>
@@ -74,18 +75,18 @@ bool installedPackages(const QString &distribution, QStringList &packages)
 {
     QString output;
     const bool arch = distribution == "arch";
-    const bool fedora = distribution == "fedora";
+    const bool rpm = distribution == "fedora" || distribution == "opensuse" || distribution == "opensuse-plasma5";
     if (arch) {
         if (!query("/usr/bin/pacman", {"-Qq"}, output)) return false;
-    } else if (fedora) {
+    } else if (rpm) {
         if (!query("/usr/bin/rpm", {"-qa", "--queryformat", "%{NAME}\\n"}, output)) return false;
-    } else if (!query("/usr/bin/dpkg-query", {"-W", "-f=${Package}\\t${Status}\\n"}, output)) {
+    } else if (!query("/usr/bin/dpkg-query", {"-W", "-f=${Package}\\t${db:Status-Status}\\n"}, output)) {
         return false;
     }
 
     for (const auto &line : output.split('\n', Qt::SkipEmptyParts)) {
         const auto fields = line.split('\t');
-        if (arch || fedora || (fields.size() == 2 && fields.at(1).trimmed() == "install ok installed")) {
+        if (arch || rpm || (fields.size() == 2 && fields.at(1).trimmed() == "installed")) {
             const auto name = fields.first().trimmed();
             if (!name.isEmpty()) packages.append(name);
         }
@@ -169,7 +170,8 @@ bool runTransaction(const PackageCommand &command)
     if (!process.waitForStarted(5000)) return false;
     // Never terminate a running package manager; wait for its own result.
     if (!process.waitForFinished(-1)) return false;
-    return process.exitStatus() == QProcess::NormalExit && process.exitCode() == 0;
+    return process.exitStatus() == QProcess::NormalExit
+        && transactionSucceeded(command.program, process.exitCode());
 }
 } // namespace
 
@@ -196,9 +198,8 @@ int main(int argc, char **argv)
     if (requested.isEmpty()) return fail("Unsupported distribution or environment ID.");
     QTextStream(stdout) << authorizedMarker.constData() << Qt::endl;
 
-    if (!securePath("/var", true) || !securePath("/var/lib", true)
-        || !QDir().mkpath(stateDirectory) || !securePath(stateDirectory, true))
-        return fail("Trusted state directory unavailable.");
+    const auto stateError = TrustedStateDirectory::ensure("/var/lib", "deskstore", 0);
+    if (!stateError.isEmpty()) return fail(stateError);
     QLockFile lock(stateDirectory + "/transaction.lock");
     lock.setStaleLockTime(0);
     if (!lock.tryLock()) return fail("A DeskStore package transaction is already active.");

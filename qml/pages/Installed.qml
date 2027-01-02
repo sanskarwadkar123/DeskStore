@@ -20,6 +20,7 @@ Item {
 
     // Retrieve installed environments from C++
     function refreshInstalled() {
+        environmentManager.refreshInstallationState()
         var environments = environmentManager.allEnvironments()
         var detected = []
         var unknown = 0
@@ -292,14 +293,16 @@ Item {
                         // Removal preview button
                         Button {
                             text: "Apply"
-                            enabled: installedPage.linuxSupported && !operationExecutor.busy
+                            visible: installedCard.modelData.status === "Installed"
+                                     && environmentManager.applicableEnvironmentIds.indexOf(installedCard.modelData.id) >= 0
+                            enabled: visible && !operationExecutor.busy
                             onClicked: applyDialog.openForEnvironment(installedCard.modelData.id)
                         }
 
                         Button {
                             text: "Remove"
 
-                            enabled: installedPage.linuxSupported
+                            enabled: installedPage.linuxSupported && !operationExecutor.busy
 
                             onClicked: {
                                 operationDialog.showRemove(

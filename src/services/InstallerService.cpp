@@ -107,7 +107,7 @@ InstallationPlan InstallerService::prepareOperation(
     {
         expectedManager = "DNF";
     }
-    else if (distro == "opensuse" ||
+    else if (distro == "opensuse" || distro == "opensuse-plasma5" ||
              distro == "opensuse-leap" ||
              distro == "opensuse-tumbleweed")
     {

@@ -1,13 +1,15 @@
 # DeskStore core MVP (experimental)
 
-The privileged execution path supports APT, Pacman and DNF package profiles.
+The privileged execution path supports APT, Pacman, DNF and Zypper package profiles.
 `/etc/os-release` ID and ID_LIKE are resolved by the same code in the GUI and
 privileged helper. Ubuntu, Debian, Arch and Fedora are canonical profiles. Normal
 Linux Mint and Zorin use Ubuntu, LMDE uses Debian, Manjaro/CachyOS/Omarchy use
-Arch, and mutable Fedora derivatives such as Nobara use Fedora. Package availability
+Arch, and mutable Fedora derivatives such as Nobara use Fedora. Mutable openSUSE
+Leap, Tumbleweed and Slowroll use Zypper (Leap 15 selects Plasma 5 packages).
+Package availability
 may differ by release or derivative. KDE Plasma, GNOME and XFCE have catalog entries
-for each profile. openSUSE and enterprise Linux are not enabled for real execution.
-Immutable Fedora (including Silverblue, Kinoite and OSTree-booted systems) is blocked.
+for each profile. Enterprise Linux and immutable/image-based deployments (including
+Silverblue, Kinoite, OSTree-booted systems, Aeon and MicroOS) remain blocked.
 
 ## Build and install on a Linux test VM
 
@@ -21,6 +23,11 @@ cmake -S . -B build-linux -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PR
 cmake --build build-linux
 ctest --test-dir build-linux --output-on-failure
 ```
+
+On a disposable non-APT test VM, after reviewing the build and installing the
+distribution's Qt6 development/runtime and Polkit packages, a native prefix
+install is possible with `sudo cmake --install build-linux`. Run the application
+as a normal user. This source install is not a native RPM or Arch package.
 
 ### Linux Mint installable package
 
@@ -54,7 +61,9 @@ or the helper is unavailable, the application stays in preview mode.
 
 The Install button on Explore or Details opens the package plan and requires
 confirmation and Polkit authorization before executing. Apply opens a session
-selector on Explore, Details, Installed or Sessions. On LightDM only, a unique
+selector on Explore, Details and Installed only when all catalog packages are
+installed and a matching usable login session is detected. The Sessions page
+continues to list existing sessions. On LightDM only, a unique
 installed X11 session can be selected for the current user's next login via
 AccountsService. DeskStore verifies the stored XSession preference, never runs
 the session's Exec command, and never logs out or terminates the current desktop.
@@ -77,6 +86,10 @@ This Apply implementation remains experimental until tested in a Mint VM.
   targets and, on Arch, resolved group members. Removal never recursively purges
   dependencies and refuses unrecorded packages. Package managers enforce dependency
   checks; a refused removal is safer than automatically removing other software.
+  The helper creates its state directory with private permissions, checks the
+  owner and ancestors, and reports the exact unsafe path or filesystem error.
+  It can recreate an empty root-owned group-writable directory left by older
+  builds; non-empty unsafe directories require administrator inspection.
 - The install request includes desktop/session core packages in addition to common
   meta packages so that removing newly managed targets is more useful than removing
   a meta package alone. Dependencies, configuration, and pre-existing packages
@@ -87,6 +100,10 @@ This Apply implementation remains experimental until tested in a Mint VM.
   or autoremove. Fedora installation uses DNF without allowerasing and with obsoletes
   disabled; RPM removal is exact-target without dependency overrides. Keep the
   system's repositories and package database in a healthy state.
+  openSUSE uses Zypper without forced resolution or vendor/name/architecture
+  changes and exact-target RPM removal. The helper rechecks installed packages
+  after every successful transaction; Zypper reboot/restart statuses are accepted
+  only after that verification. Real openSUSE transactions still need VM testing.
 - The helper refuses to remove a desktop when corresponding running processes are
   detected. This is a conservative guard, not a complete desktop/session audit.
 - Do not force-close the application or interrupt the system while a transaction runs.

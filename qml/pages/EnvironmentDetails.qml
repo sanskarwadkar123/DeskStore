@@ -260,7 +260,8 @@ Item {
                 // Official website
                 Button {
                     text: "Apply"
-                    enabled: environmentManager.isLinux() && !operationExecutor.busy
+                    visible: environmentManager.applicableEnvironmentIds.indexOf(detailsPage.environmentId) >= 0
+                    enabled: visible && !operationExecutor.busy
                     onClicked: applyDialog.openForEnvironment(detailsPage.environmentId)
                 }
 

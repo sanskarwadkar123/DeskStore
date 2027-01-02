@@ -9,12 +9,14 @@
         "icon": "kde.svg",
         "screenshot": "kde.png",
         "sessionTypes": ["Wayland", "X11"],
-        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora", "opensuse", "opensuse-plasma5"],
         "packages": {
             "ubuntu": ["kde-plasma-desktop", "plasma-desktop", "plasma-workspace"],
             "debian": ["kde-plasma-desktop", "plasma-desktop", "plasma-workspace"],
             "arch": ["plasma-meta", "plasma-desktop", "plasma-workspace"],
-            "fedora": ["plasma-desktop", "plasma-workspace"]
+            "fedora": ["plasma-desktop", "plasma-workspace"],
+            "opensuse": ["plasma6-desktop", "plasma6-workspace", "plasma6-session"],
+            "opensuse-plasma5": ["plasma5-desktop", "plasma5-workspace", "plasma5-session"]
         }
     },
     {
@@ -26,12 +28,14 @@
         "icon": "gnome.svg",
         "screenshot": "gnome.png",
         "sessionTypes": ["Wayland", "X11"],
-        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora", "opensuse", "opensuse-plasma5"],
         "packages": {
             "ubuntu": ["gnome-shell", "gnome-session"],
             "debian": ["gnome-core", "gnome-shell", "gnome-session"],
             "arch": ["gnome"],
-            "fedora": ["gnome-shell", "gnome-session", "gnome-session-wayland-session"]
+            "fedora": ["gnome-shell", "gnome-session", "gnome-session-wayland-session"],
+            "opensuse": ["gnome-shell", "gnome-session"],
+            "opensuse-plasma5": ["gnome-shell", "gnome-session"]
         }
     },
     {
@@ -43,12 +47,14 @@
         "icon": "xfce.svg",
         "screenshot": "xfce.png",
         "sessionTypes": ["X11"],
-        "supportedDistros": ["ubuntu", "debian", "arch", "fedora"],
+        "supportedDistros": ["ubuntu", "debian", "arch", "fedora", "opensuse", "opensuse-plasma5"],
         "packages": {
             "ubuntu": ["xfce4", "xfce4-session", "xfwm4"],
             "debian": ["xfce4", "xfce4-session", "xfwm4"],
             "arch": ["xfce4"],
-            "fedora": ["xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"]
+            "fedora": ["xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"],
+            "opensuse": ["xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"],
+            "opensuse-plasma5": ["xfce4-session", "xfwm4", "xfce4-panel", "xfdesktop"]
         }
     }
 ]
